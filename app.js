@@ -66,7 +66,7 @@
   const REAL = {};
   /* Tính các trường giá của 1 căn từ dòng sheet (GP_SHEET) */
   function sheetRec(d) {
-    const total = d.total || null, r = { status: total ? (d.status || "con") : "na", vip: !!d.vip, tcbg: d.tcbg || null, build: d.build || null, total };
+    const total = d.total || null, r = { status: total ? (d.status || "con") : "na", vip: !!d.vip, tcbg: d.tcbg || null, fin: d.fin || null, build: d.build || null, total };
     if (!total) return r;
     let pre, vat, kp;
     if (d.pre != null && d.vat != null) { pre = d.pre; vat = d.vat; kp = d.kpbt || 0; } else { vat = total * 0.0876; kp = total * 0.00493; pre = total - vat - kp; r.estSplit = true; }

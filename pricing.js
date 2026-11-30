@@ -23,6 +23,10 @@
     vinclub: { none: 0, gold: 0.003, platinum: 0.004, diamond: 0.005 },
     vinclubName: { none: "Không", gold: "Gold", platinum: "Platinum", diamond: "Diamond" },
     vipHDCN: "25/07/2027",       // VIP2: dự kiến ký HĐCN (đợt 25%)
+    handover: { XL: "04/06/2027" },  // ngày nhận nhà dự kiến (theo phiếu mẫu); căn có u.hdate riêng sẽ ưu tiên
+    // Chương trình "Voucher Đặc quyền sở hữu nhà Vinhomes": thanh toán tối đa 30% Giá Trị Nhà
+    // (gồm VAT, không gồm KPBT và giá trị xây dựng của giãn xây), dùng từ khi ký HĐCN, chậm nhất 31/12/2026.
+    voucher: { rate: 0.30, from: "19/11/2026", to: "31/12/2026" },
     docs: {
       XL: "CSBH V17 – Quỹ căn xây luôn Vịnh Ngọc & Vịnh Tiên (19/11/2026)",
       GX: "CSBH V16 – Quỹ căn thô giãn xây Vịnh Ngọc (19/11/2026)",
@@ -59,7 +63,8 @@
     res.save = res.listed - total;
 
     var T = parseDate(opt.T) || new Date(); T = new Date(T.getFullYear(), T.getMonth(), T.getDate());
-    var H = u.hdate ? (parseDate(u.hdate) || u.hdate) : "Theo thông báo";
+    var hd = u.hdate || CSBH.handover[u.pol];
+    var H = hd ? (parseDate(hd) || hd) : "Theo thông báo";
     var dep = CSBH.deposit, s = res.schedule;
     function push(d, label, amt, kind) { s.push({ date: d, label: label, amount: amt, kind: kind || "kh" }); }
     var p15 = R(P * 0.15);
@@ -98,7 +103,25 @@
         { date: "Theo thông báo bàn giao", label: "Phần xây dựng – đợt 6 (25% + KPBT + 5% VAT)", amount: l6 }
       ];
     }
+    applyVoucher(res, P, T, opt);
     return res;
+  }
+
+  /* Voucher 30%: trừ dần vào các khoản KH tự trả (trừ tiền cọc, phí bảo trì, khoản ngân hàng giải ngân)
+     có hạn thanh toán trong thời gian chương trình. Không làm giảm giá. */
+  function applyVoucher(res, P, T, opt) {
+    var V = CSBH.voucher, from = parseDate(V.from), to = parseDate(V.to);
+    res.vcap = R(P * V.rate); res.voucher = 0;
+    var on = opt.voucher !== false && T >= from && T <= to, left = res.vcap;
+    res.schedule.forEach(function (s, i) {
+      s.vu = 0;
+      if (!on || i === 0 || s.kind !== "kh" || !(s.date instanceof Date) || s.date > to || left <= 0) return;
+      if (/phí bảo trì$/i.test(s.label)) return;
+      var base = s.amount - (/phí bảo trì/i.test(s.label) ? res.kp : 0);
+      s.vu = Math.min(left, base); left -= s.vu; res.voucher += s.vu;
+    });
+    res.cashAll = res.total - res.voucher;                 // tiền mặt + vay sau voucher
+    res.cash = res.cashAll - (res.loan || 0);              // tiền mặt KH tự trả
   }
 
   /* Toàn bộ phiếu: 4 cách chính + bảng các gói vay */
