@@ -125,7 +125,7 @@ window.SITE = {
                                                                // lớp chữ vector (mã lô, diện tích)
         note: "Tổng mặt bằng dự án Vinhomes Green Paradise (nguồn: TMB A0 251001 của chủ đầu tư)",
         // ma trận chuyển tọa độ mặt bằng Phân khu A -> ảnh tổng mặt bằng [a, b, c, d, e, f]: X = a*x + b*y + c, Y = d*x + e*y + f
-        M: [0.515423, -0.035354, 922.477, 0.0047, 0.557494, 1212.230],
+        M: [0.526850, -0.000489, 890.131617, -0.000094, 0.526556, 1220.402545],
         // vị trí tham khảo cho các mã chưa có trên bản vẽ Phân khu A (theo tiền tố mã căn)
         approx: [["^VN", 2741, 887], ["^AS", 2661, 1027], ["^TĐX", 2831, 1032], ["^TL-1093$", 1041, 1397], ["^TL", 2581, 917], ["^VT-", 1051, 1457]]
       },

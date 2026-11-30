@@ -204,7 +204,7 @@
   function loadImg(src) { if (!imgCache[src]) imgCache[src] = new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); return imgCache[src]; }
   /* vẽ vùng bản đồ: tâm (cx,cy) theo toạ độ tổng mặt bằng, upp = đơn vị TMB trên mỗi pixel canvas */
   function drawMap(ctx, x, y, w, h, cx, cy, upp, levelIdx) {
-    var O = projOf().overview, TL = O.tiles, L = TL.levels[levelIdx], span = TL.size * TL.k / L.z;
+    var O = projOf().overview, TL = O.tiles, need = 2 / upp, L = TL.levels.filter(function (l) { return l.z / TL.k >= need; })[0] || TL.levels[TL.levels.length - 1], span = TL.size * TL.k / L.z;
     var vx0 = cx - w * upp / 2, vy0 = cy - h * upp / 2, vx1 = vx0 + w * upp, vy1 = vy0 + h * upp, jobs = [];
     for (var j = Math.max(0, Math.floor(vy0 / span)); j <= Math.min(L.rows - 1, Math.floor(vy1 / span)); j++)
       for (var i = Math.max(0, Math.floor(vx0 / span)); i <= Math.min(L.cols - 1, Math.floor(vx1 / span)); i++)
@@ -225,9 +225,30 @@
     rrect(ctx, px + 46 * s, py - 92 * s, tw, 60 * s, 30 * s); ctx.fillStyle = "#0f3b2e"; ctx.fill(); ctx.lineWidth = 3 * s; ctx.strokeStyle = "#d9b768"; ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(code, px + 68 * s, py - 61 * s); ctx.restore();
   }
+  var HOUSE = { "Liền kề": ["img/gp/shop-vn48.jpg", "Mẫu nhà liền kề / shophouse (mặt cắt mẫu VN48)"], "Shophouse": ["img/gp/shop-vn48.jpg", "Mẫu nhà shophouse (mặt cắt mẫu VN48)"], "Song lập": ["img/gp/biet-thu-vn.jpg", "Phối cảnh khu biệt thự song lập ven vịnh"], "Đơn lập": ["img/gp/biet-thu-vn.jpg", "Phối cảnh khu biệt thự đơn lập ven vịnh"] };
+  function houseBlock(ctx, u, y0) {
+    var h = HOUSE[u.type] || HOUSE["Liền kề"];
+    ctx.textAlign = "left"; ctx.font = "700 28px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#d9b768"; ctx.fillText("NHÀ MẪU THAM KHẢO", 36, y0 + 26); ctx.fillRect(36, y0 + 38, 90, 3);
+    var x = 36, y = y0 + 56, w = 1008, hh = 360;
+    return loadImg(h[0]).then(function (im) {
+      ctx.save(); rrect(ctx, x, y, w, hh, 14); ctx.clip(); ctx.fillStyle = "#e9e4d6"; ctx.fillRect(x, y, w, hh);
+      if (im) { var k = Math.max(w / im.width, hh / im.height), dw = im.width * k, dh = im.height * k; ctx.drawImage(im, x + (w - dw) / 2, y + (hh - dh) / 2, dw, dh); }
+      var g = ctx.createLinearGradient(0, y + hh - 90, 0, y + hh); g.addColorStop(0, "rgba(11,46,36,0)"); g.addColorStop(1, "rgba(11,46,36,.85)"); ctx.fillStyle = g; ctx.fillRect(x, y + hh - 90, w, 90);
+      ctx.fillStyle = "#fff"; ctx.font = "700 24px 'Be Vietnam Pro', sans-serif"; ctx.fillText(h[1], x + 22, y + hh - 22);
+      ctx.restore(); ctx.lineWidth = 4; ctx.strokeStyle = "#d9b768"; rrect(ctx, x, y, w, hh, 14); ctx.stroke();
+      ctx.font = "400 16.5px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#b9cdc2"; ctx.fillText("Hình ảnh minh hoạ từ tài liệu dự án; thiết kế thực tế theo hồ sơ được duyệt của căn.", 36, y + hh + 30);
+    });
+  }
+  function ring(ctx, px, py, code, big) {
+    ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = "#e53935"; ctx.fillStyle = "rgba(229,57,53,.14)"; if (big) ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.arc(px, py, big ? 90 : 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = "700 26px 'Be Vietnam Pro', sans-serif"; if (big) ctx.font = "700 20px 'Be Vietnam Pro', sans-serif"; var tw = ctx.measureText(code).width + 36, lx = Math.max(624, Math.min(px - tw / 2, 1036 - tw)), ly = py + (big ? 130 : 96);
+    ctx.beginPath(); ctx.moveTo(px, py + (big ? 90 : 42)); ctx.lineTo(px, ly); ctx.stroke();
+    rrect(ctx, lx, ly, tw, 46, 23); ctx.fillStyle = "#0f3b2e"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#d9b768"; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(code, lx + tw / 2, ly + 24); ctx.restore();
+  }
   function exportPng(u) {
-    var q = getQ(u), pos = ovPos(u), W = 1080, H = 2400, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var ctx = cv.getContext("2d"), poly = lotPoly(u);
+    var q = getQ(u), pos = ovPos(u), W = 1080, DY = 470, H = 2400 + DY, SC = 2, cv = document.createElement("canvas"); cv.width = W * SC; cv.height = H * SC;
+    var ctx = cv.getContext("2d"), poly = lotPoly(u); ctx.scale(SC, SC); ctx.imageSmoothingQuality = "high";
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     return fontsReady.then(function () {
       ctx.fillStyle = "#0e3a2e"; ctx.fillRect(0, 0, W, H);
@@ -236,8 +257,8 @@
       if (pos) {
         chain = drawMap(ctx, 0, 0, W, 600, pos[0], pos[1] - 40, 0.55, 0).then(function (P) { var g = ctx.createLinearGradient(0, 300, 0, 600); g.addColorStop(0, "rgba(14,58,46,0)"); g.addColorStop(1, "rgba(14,58,46,.95)"); ctx.fillStyle = g; ctx.fillRect(0, 300, W, 300);
           var t = ctx.createLinearGradient(0, 0, 0, 140); t.addColorStop(0, "rgba(14,58,46,.97)"); t.addColorStop(0.6, "rgba(14,58,46,.8)"); t.addColorStop(1, "rgba(14,58,46,0)"); ctx.fillStyle = t; ctx.fillRect(0, 0, W, 170); var p = P(pos[0], pos[1]); marker(ctx, p[0], p[1], u.code, 1); }).then(function () { ctx.save(); rrect(ctx, 612, 818, 436, 460, 14); ctx.clip(); ctx.fillStyle = "#f4f1e8"; ctx.fillRect(612, 818, 436, 460);
-          return drawMap(ctx, 612, 818, 436, 460, pos[0], pos[1] - 10, 0.13, 1).then(function (P) { if (poly) { ctx.beginPath(); poly.forEach(function (pt, i) { var p = P(pt[0], pt[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = "rgba(228,87,46,.55)"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#d32f2f"; ctx.stroke(); }
-            var p = P(pos[0], pos[1]); marker(ctx, p[0] - 60, p[1], u.code, 0.9); ctx.restore(); ctx.lineWidth = 4; ctx.strokeStyle = "#d9b768"; rrect(ctx, 612, 818, 436, 460, 14); ctx.stroke(); }); });
+          var approx = !u.tmbPos && !u.poly; return drawMap(ctx, 612, 818, 436, 460, pos[0], pos[1] + (approx ? 0 : 3), approx ? 0.2 : 0.06, 1).then(function (P) { if (poly) { ctx.beginPath(); poly.forEach(function (pt, i) { var p = P(pt[0], pt[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = "rgba(228,87,46,.22)"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#d32f2f"; ctx.stroke(); }
+            var p = P(pos[0], pos[1]); ring(ctx, p[0], p[1], approx ? "Khu vực dãy " + u.block + " (tham khảo)" : u.code, approx); ctx.restore(); ctx.lineWidth = 4; ctx.strokeStyle = "#d9b768"; rrect(ctx, 612, 818, 436, 460, 14); ctx.stroke(); }); });
       }
       return chain.then(function () {
         ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
@@ -263,11 +284,12 @@
           ctx.font = "400 19px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#e6efe9"; ctx.fillText(c.line, x + 22, y + 146); ctx.font = "400 16.5px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#a9c2b5"; ctx.fillText(c.small, x + 22, y + 174); });
         ctx.font = "400 16.5px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#b9cdc2"; ctx.textAlign = "left";
         ctx.fillText("Giá đã gồm VAT & KPBT" + (ST.guarantee ? ", đã trừ ưu đãi 0,5% không nhận bảo lãnh NH" : "") + ". Chưa trừ ưu đãi VinClub (đến 0,5%).", 36, 1814);
+        return houseBlock(ctx, u, 1846).then(function () { ctx.translate(0, DY);
         // vị trí
         ctx.font = "700 28px 'Be Vietnam Pro', sans-serif"; ctx.fillStyle = "#d9b768"; ctx.fillText("VỊ TRÍ TRÊN MẶT BẰNG", 36, 1872); ctx.fillRect(36, 1884, 90, 3);
         var mx = 36, my = 1900, mw = 1008, mh = 350;
         ctx.fillStyle = "#f4f1e8"; ctx.fillRect(mx, my, mw, mh);
-        var after = pos ? drawMap(ctx, mx, my, mw, mh, pos[0] + 120, pos[1] - 30, 0.42, 0).then(function (P) { var p = P(pos[0], pos[1]); marker(ctx, p[0], p[1], u.code, 0.95);
+        var after = pos ? drawMap(ctx, mx, my, mw, mh, pos[0] + 120, pos[1] - 30, 0.3, 0).then(function (P) { var p = P(pos[0], pos[1]); marker(ctx, p[0], p[1], u.code, 0.95);
             return loadImg(projOf().overview.image).then(function (im) { if (!im) return; var iw = 330, ih = iw * im.height / im.width, ix = mx + mw - iw - 12, iy = my + mh - ih - 12; ctx.fillStyle = "#fff"; ctx.fillRect(ix - 6, iy - 34, iw + 12, ih + 40); ctx.drawImage(im, ix, iy, iw, ih);
               ctx.fillStyle = "#0f3b2e"; ctx.font = "700 18px 'Be Vietnam Pro', sans-serif"; ctx.textAlign = "left"; ctx.fillText("Tổng thể dự án", ix + 4, iy - 10);
               var dx = ix + pos[0] / im.width * iw, dy = iy + pos[1] / im.height * ih; ctx.beginPath(); ctx.arc(dx, dy, 9, 0, Math.PI * 2); ctx.fillStyle = "#d32f2f"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke(); }); }) : Promise.resolve();
@@ -278,13 +300,14 @@
           ctx.fillText("Giá theo " + q.doc + ", chưa xác nhận với CĐT.", 36, 2314);
           ctx.fillStyle = "#c9a24e"; ctx.fillRect(0, 2338, W, 62); ctx.fillStyle = "#0b2e24"; ctx.font = "700 24px 'Be Vietnam Pro', sans-serif"; ctx.textAlign = "center";
           ctx.fillText(A.B.consultant + " · Hotline/Zalo " + A.B.hotline + (A.B.hotline2 ? " · " + A.B.hotline2 : ""), W / 2, 2378);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
           return new Promise(function (res, rej) { try { cv.toBlob(function (b) { b ? res(b) : rej(new Error("không tạo được ảnh")); }, "image/png"); } catch (e) { rej(new Error("Trình duyệt chặn xuất ảnh khi mở file trực tiếp – hãy mở qua hosting/web")); } });
         }).then(function (blob) {
           var url = URL.createObjectURL(blob); var pv = document.getElementById("qx-preview");
           if (pv) pv.innerHTML = '<img src="' + url + '" style="width:100%;max-width:420px;border-radius:10px;border:1px solid #ddd">';
           return saveFile("Bang-gia-" + u.code + ".png", blob);
         });
-      });
+      }); });
     });
   }
 
