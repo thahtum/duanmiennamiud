@@ -26,7 +26,7 @@
     handover: { XL: "04/06/2027" },  // ngày nhận nhà dự kiến (theo phiếu mẫu); căn có u.hdate riêng sẽ ưu tiên
     // Chương trình "Voucher Đặc quyền sở hữu nhà Vinhomes": thanh toán tối đa 30% Giá Trị Nhà
     // (gồm VAT, không gồm KPBT và giá trị xây dựng của giãn xây), dùng từ khi ký HĐCN, chậm nhất 31/12/2026.
-    voucher: { rate: 0.30, from: "19/11/2026", to: "31/12/2026" },
+    voucher: { enabled: false, rate: 0.30, from: "19/11/2026", to: "31/12/2026" },  // tắt: không áp dụng voucher
     docs: {
       XL: "CSBH V17 – Quỹ căn xây luôn Vịnh Ngọc & Vịnh Tiên (19/11/2026)",
       GX: "CSBH V16 – Quỹ căn thô giãn xây Vịnh Ngọc (19/11/2026)",
@@ -112,7 +112,7 @@
   function applyVoucher(res, P, T, opt) {
     var V = CSBH.voucher, from = parseDate(V.from), to = parseDate(V.to);
     res.vcap = R(P * V.rate); res.voucher = 0;
-    var on = opt.voucher !== false && T >= from && T <= to, left = res.vcap;
+    var on = !!V.enabled && opt.voucher !== false && T >= from && T <= to, left = res.vcap;
     res.schedule.forEach(function (s, i) {
       s.vu = 0;
       if (!on || i === 0 || s.kind !== "kh" || !(s.date instanceof Date) || s.date > to || left <= 0) return;

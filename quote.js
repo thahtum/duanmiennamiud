@@ -74,7 +74,7 @@
     return controls() +
       '<div class="qx-head"><div><div class="eyebrow">Phiếu tính giá · ' + esc(q.doc) + '</div><h2 style="margin:0">Căn ' + esc(u.code) + '</h2><div class="muted">' + esc(u.zone) + " · Dãy " + esc(u.block) + " · " + esc(u.type) + " · Đất " + u.land + " m²" + (u.build ? " · Sàn " + u.build + " m²" : "") + " · " + esc((u.tcbg && u.tcbg !== "—") ? u.tcbg : POLNAME[u.pol]) + (u.vip ? " · ★ Quỹ VIP" : "") + "</div></div>" +
       '<div style="text-align:right"><div class="muted" style="font-size:12.5px">Giá niêm yết (gồm VAT + KPBT)</div><div class="price-from" style="font-size:24px">' + nfd(q.std.listed) + " đ</div></div></div>" +
-      '<div class="qx-actions"><button class="btn btn-green" data-qx-act="xlsx">⬇ Xuất file Excel</button><button class="btn btn-gold" data-qx-act="pdf">📄 Tải phiếu PDF</button><button class="btn" data-qx-act="png">🖼 Tải ảnh phiếu</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a><span class="qx-status muted"></span></div>' +
+      '<div class="qx-actions"><button class="btn btn-green" data-qx-act="xlsx">⬇ Tải PTG Excel</button><button class="btn btn-gold" data-qx-act="pdf">📄 Tải PTG PDF</button><button class="btn" data-qx-act="png">🖼 Tải ảnh PTG</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a><span class="qx-status muted"></span></div>' +
       '<div class="qx-cards">' + cards + "</div>" +
       '<h3 style="margin:22px 0 8px">Giá được tính như thế nào</h3>' + table +
       '<h3 style="margin:22px 0 8px">Lịch thanh toán chi tiết</h3><div class="qx-schs">' + sch + xdh + "</div>" +
@@ -97,13 +97,13 @@
         else if (k === "guarantee") ST.guarantee = el.checked; else ST[k] = el.value;
         box.innerHTML = render(cur); bind(); };
     });
-    box.querySelectorAll("[data-qx-act]").forEach(function (b) { b.onclick = function () { var st = $(".qx-status", box); st.textContent = "Đang tạo file…"; (b.dataset.qxAct === "xlsx" ? exportXlsx(cur) : b.dataset.qxAct === "pdf" ? window.GPPhieu.pdf(cur) : window.GPPhieu.png(cur)).then(function (m) { st.textContent = m || ""; }).catch(function (e) { st.textContent = "Lỗi: " + (e && e.message || e); }); }; });
+    box.querySelectorAll("[data-qx-act]").forEach(function (b) { b.onclick = function () { var st = $(".qx-status", box); st.textContent = "Đang tạo file…"; (window.GPPTG[b.dataset.qxAct](cur)).then(function (m) { st.textContent = m || ""; }).catch(function (e) { st.textContent = "Lỗi: " + (e && e.message || e); }); }; });
   }
   function inline(u) {
     var q = getQ(u);
     return '<div class="slip"><div class="slip-head"><div><div style="font-size:12.5px;opacity:.8">PHIẾU TÍNH GIÁ · ' + esc(CS.label) + '</div><h3>Căn ' + esc(u.code) + '</h3><div style="font-size:14px;opacity:.9">' + esc(u.zone) + " · " + esc(u.type) + " · " + u.land + " m² · " + esc(u.tcbg || POLNAME[u.pol]) + '</div></div><div style="text-align:right"><div style="font-size:12px;opacity:.8">Giá full (tiến độ chuẩn)</div><div style="font-size:26px;font-weight:700;color:var(--gold-2)">' + ty2(q.std.total) + ' tỷ</div></div></div><div class="slip-body"><div class="qx-cards">' +
       KEYS.map(function (k) { var c = cardText(q, k); return '<div class="qx-card"><div class="t">' + c.title + '</div><div class="v">' + ty2(q[k].total) + ' tỷ</div><div class="l">' + esc(c.line) + "</div></div>"; }).join("") +
-      '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-gold" data-phieu="' + esc(u.code) + '">📄 Mở phiếu tính giá · Tải PDF / Excel</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a></div></div></div>';
+      '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-gold" data-phieu="' + esc(u.code) + '">📄 Mở phiếu tính giá · Tải PTG Excel / PDF</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a></div></div></div>';
   }
 
   /* ---------------- lưu file ---------------- */
