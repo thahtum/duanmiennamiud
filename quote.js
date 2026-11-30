@@ -5,7 +5,7 @@
   var A = new Proxy({}, { get: function (_, k) { return window.GPApp ? window.GPApp[k] : undefined; } });
   var esc = function (s) { return A.esc(s); }, CS = PR.CSBH;
   var nfd = function (v) { return Math.round(v).toLocaleString("vi-VN"); };
-  var ty2 = function (v) { return (v / 1e9).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var ty2 = function (v) { return (Math.floor(v / 1e7 + 1e-6) / 100).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var short = function (v) { return Math.abs(v) >= 1e9 ? ty2(v) + " tỷ" : Math.round(v / 1e6).toLocaleString("vi-VN") + " triệu"; };
   var pct = function (v) { return (v * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + "%"; };
   var D = PR.fmtDate;

@@ -8,7 +8,8 @@
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   const TY = 1e9;
   const nf = (v, d = 2) => Number(v).toLocaleString("vi-VN", { maximumFractionDigits: d });
-  const fmtTy = (v) => (v == null ? "Liên hệ" : nf(v) + " tỷ");
+  const tr2 = (v) => Math.floor(Number(v) * 100 + 1e-6) / 100; // cắt 2 số lẻ như giỏ hàng chung (29,439 → 29,43)
+  const fmtTy = (v) => (v == null ? "Liên hệ" : nf(tr2(v)) + " tỷ");
   const fmtVnd = (v) => Math.round(v).toLocaleString("vi-VN") + " đ";
   const fmtTr = (v) => (Math.abs(v) >= 1e9 ? nf(v / 1e9, 2) + " tỷ" : nf(v / 1e6, 1) + " tr");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -69,7 +70,7 @@
     if (!total) return r;
     let pre, vat, kp;
     if (d.pre != null && d.vat != null) { pre = d.pre; vat = d.vat; kp = d.kpbt || 0; } else { vat = total * 0.0876; kp = total * 0.00493; pre = total - vat - kp; r.estSplit = true; }
-    r.price = Math.round(total / 1e7) / 100; r.preB = pre / 1e9; r.vatAmt = Math.round(vat); r.kpbt = r.kpbtAmt = Math.round(kp);
+    r.price = tr2(total / 1e9); r.preB = pre / 1e9; r.vatAmt = Math.round(vat); r.kpbt = r.kpbtAmt = Math.round(kp);
     const dat = d.dat || [];
     r.pol = d.vip ? "VIP" : d.gx && dat[0] ? "GX" : "XL";
     if (r.pol === "GX") { r.g = Math.round(dat[0]); r.gv = Math.round(dat[1] || 0); r.xd = (d.xd || []).map((x) => Math.round(x || 0)); }
@@ -646,13 +647,13 @@
         pts.forEach((r, j) => { if (!used.has(j) && Math.hypot(r.sx - q.sx, r.sy - q.sy) < R) { g.push(r); used.add(j); } }); groups.push(g); });
       pins.innerHTML = groups.map((g, gi) => {
         if (g.length === 1) { const u = g[0].it.u, cls = u.vip ? "vip" : u.status === "con" ? "one" : "lock";
-          return `<div class="pinb ${showPrice ? cls : cls + " dot"}" data-unit="${esc(u.code)}" style="left:${g[0].sx}px;top:${g[0].sy}px">${showPrice ? `${u.vip ? "★ " : ""}${nf(g[0].it.val)} tỷ<small>${esc(u.code)}${u.status !== "con" ? " · " + STATUS[u.status][0] : ""}</small>` : ""}</div>`; }
+          return `<div class="pinb ${showPrice ? cls : cls + " dot"}" data-unit="${esc(u.code)}" style="left:${g[0].sx}px;top:${g[0].sy}px">${showPrice ? `${u.vip ? "★ " : ""}${nf(tr2(g[0].it.val))} tỷ<small>${esc(u.code)}${u.status !== "con" ? " · " + STATUS[u.status][0] : ""}</small>` : ""}</div>`; }
         const cx = g.reduce((a, q) => a + q.sx, 0) / g.length, cy = g.reduce((a, q) => a + q.sy, 0) / g.length, mn = Math.min(...g.map((q) => q.it.val)), nv = g.filter((q) => q.it.u.vip).length;
-        return `<div class="pinb grp ${nv ? "hasvip" : ""} ${showPrice ? "" : "dot"}" data-grp="${gi}" style="left:${cx}px;top:${cy}px">${showPrice ? `${g.length} căn<small>từ ${nf(mn)} tỷ${nv ? ` · ★${nv} VIP` : ""}</small>` : ""}</div>`;
+        return `<div class="pinb grp ${nv ? "hasvip" : ""} ${showPrice ? "" : "dot"}" data-grp="${gi}" style="left:${cx}px;top:${cy}px">${showPrice ? `${g.length} căn<small>từ ${nf(tr2(mn))} tỷ${nv ? ` · ★${nv} VIP` : ""}</small>` : ""}</div>`;
       }).join("");
       $$("[data-grp]", pins).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const g = groups[+b.dataset.grp];
         if (s >= maxS * 0.95) { const L = g.map((q) => q.it).sort((x, y) => x.val - y.val);
-          openModal(`<h2 style="font-size:24px">${L.length} căn tại vị trí này</h2><table class="sched"><tr><th>Mã căn</th><th>Loại</th><th class="r">DT đất</th><th class="r">Giá gồm VAT + KPBT</th></tr>${L.map((it) => `<tr><td><a href="#" data-unit="${esc(it.u.code)}"><b>${it.u.vip ? "★ " : ""}${esc(it.u.code)}</b></a></td><td>${esc(it.u.type)}</td><td class="r">${it.u.land} m²</td><td class="r"><b>${nf(it.val)} tỷ</b></td></tr>`).join("")}</table>`); return; }
+          openModal(`<h2 style="font-size:24px">${L.length} căn tại vị trí này</h2><table class="sched"><tr><th>Mã căn</th><th>Loại</th><th class="r">DT đất</th><th class="r">Giá gồm VAT + KPBT</th></tr>${L.map((it) => `<tr><td><a href="#" data-unit="${esc(it.u.code)}"><b>${it.u.vip ? "★ " : ""}${esc(it.u.code)}</b></a></td><td>${esc(it.u.type)}</td><td class="r">${it.u.land} m²</td><td class="r"><b>${nf(tr2(it.val))} tỷ</b></td></tr>`).join("")}</table>`); return; }
         const xs = g.map((q) => q.it.x), ys = g.map((q) => q.it.y), bw = Math.max(...xs) - Math.min(...xs) + 1, bh = Math.max(...ys) - Math.min(...ys) + 1;
         const ns = clamp(Math.min(cw / bw, ch / bh) * 0.5, s * 1.8, maxS), mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2;
         s = ns; tx = cw / 2 - mx * s; ty = ch / 2 - my * s; apply(); }));
