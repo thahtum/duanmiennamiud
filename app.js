@@ -69,7 +69,7 @@
     if (!total) return r;
     let pre, vat, kp;
     if (d.pre != null && d.vat != null) { pre = d.pre; vat = d.vat; kp = d.kpbt || 0; } else { vat = total * 0.0876; kp = total * 0.00493; pre = total - vat - kp; r.estSplit = true; }
-    r.price = Math.round((pre + vat) / 1e7) / 100; r.vatAmt = Math.round(vat); r.kpbt = r.kpbtAmt = Math.round(kp);
+    r.price = Math.round(total / 1e7) / 100; r.preB = pre / 1e9; r.vatAmt = Math.round(vat); r.kpbt = r.kpbtAmt = Math.round(kp);
     const dat = d.dat || [];
     r.pol = d.vip ? "VIP" : d.gx && dat[0] ? "GX" : "XL";
     if (r.pol === "GX") { r.g = Math.round(dat[0]); r.gv = Math.round(dat[1] || 0); r.xd = (d.xd || []).map((x) => Math.round(x || 0)); }
@@ -101,7 +101,7 @@
   }
   const UNITS = S.projects.flatMap((p) => REAL[p.slug] || genSample(p)).concat((S.units || []).map((u) => Object.assign({ block: u.zone || "Khu", status: "con" }, u)));
   const IS_SAMPLE = UNITS.some((u) => u.sample);
-  UNITS.forEach((u) => { u.preVat = u.price != null ? u.price / (1 + P.vat) : null; u.ppm = u.price != null && u.land ? (u.price * 1000) / u.land : null; u.cat = catOf(u.type); });
+  UNITS.forEach((u) => { u.preVat = u.preB != null ? u.preB : u.price != null ? u.price / (1 + P.vat) : null; u.ppm = u.price != null && u.land ? (u.price * 1000) / u.land : null; u.cat = catOf(u.type); });
   S.projects.forEach((p) => { const ps = UNITS.filter((u) => u.project === p.slug && !u.sample && u.price != null && u.status === "con").map((u) => u.price); if (ps.length) p.priceFrom = Math.min(...ps); });
   const unitByCode = Object.fromEntries(UNITS.map((u) => [norm(u.code), u]));
   function catOf(t) { const n = norm(t); if (/studio|pn|can ho/.test(n)) return "Căn hộ"; if (/song lap|don lap|biet thu/.test(n)) return "Biệt thự"; return "Nhà phố"; }
@@ -261,7 +261,7 @@
     const p = projBySlug[u.project], st = STATUS[u.status];
     openModal(`<div class="pimg" style="height:160px;border-radius:12px;margin:-4px 0 16px;${bgStyle(projArt(p, 3))}"><span class="badge ${st[1]}">${st[0]}</span></div>
       <div class="eyebrow">${esc(p.name)} · ${esc(u.zone)}</div><h2 style="font-size:28px;margin-bottom:4px">Căn ${esc(u.code)}</h2>
-      <div class="price-from" style="font-size:24px">${u.price != null ? fmtTy(u.price) + ` <span class="muted" style="font-size:13px;font-weight:400">gồm VAT</span>` : "Giá: liên hệ để nhận báo giá"}</div>
+      <div class="price-from" style="font-size:24px">${u.price != null ? fmtTy(u.price) + ` <span class="muted" style="font-size:13px;font-weight:400">${u.total ? "gồm VAT + KPBT" : "gồm VAT"}</span>` : "Giá: liên hệ để nhận báo giá"}</div>
       <table class="kv" style="margin:14px 0"><tr><td>Loại hình</td><td>${esc(u.type)}</td></tr><tr><td>Dãy</td><td>${esc(u.block)}${u.street ? " · Trục " + esc(u.street) : ""}</td></tr>${u.total ? `<tr><td>Tổng gồm VAT + KPBT</td><td><b>${fmtVnd(u.total)}</b></td></tr>` : ""}${u.vip ? `<tr><td>Quỹ căn</td><td><b style="color:var(--gold)">★ Quỹ VIP</b></td></tr>` : ""}${u.handover && u.handover !== "—" ? "" : ""}<tr><td>${u.cat === "Căn hộ" ? "DT thông thủy" : "Diện tích đất"}</td><td>${u.land} m²</td></tr>${u.build ? `<tr><td>DT xây dựng</td><td>${u.build} m²${u.floors ? " · " + u.floors + " tầng" : ""}</td></tr>` : ""}${u.cat === "Căn hộ" ? `<tr><td>Tầng</td><td>${u.floors}</td></tr>` : ""}<tr><td>Hướng</td><td>${esc(u.dir)}</td></tr><tr><td>Bàn giao</td><td>${esc(u.handover)}</td></tr><tr><td>Pháp lý</td><td>${esc(u.legal)}</td></tr>${u.price != null ? `<tr><td>Giá trước VAT</td><td>${fmtTy(u.preVat)}</td></tr><tr><td>Đơn giá</td><td>${nf(u.ppm, 1)} tr/m²</td></tr>` : ""}${u.rent ? `<tr><td>Cam kết thuê</td><td>Có chương trình</td></tr>` : ""}</table>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${u.g && window.GPQuote ? `<button class="btn btn-gold" data-phieu="${esc(u.code)}">📄 Phiếu tính giá · Xuất Excel / Ảnh</button>` : ""}<a class="btn btn-green" href="#${p.slug}" data-quote="${esc(u.code)}">Báo giá chi tiết</a><button class="btn btn-ghost fav-btn" data-favtoggle="${esc(u.code)}">${favs.has(u.code) ? "♥ Đã lưu" : "♡ Lưu căn"}</button><button class="btn btn-gold" data-lead data-project="${p.slug}" data-note="Tư vấn căn ${esc(u.code)}">Nhận tư vấn căn này</button></div>
       ${sampleTag(u.project) ? `<p style="margin:12px 0 0">${sampleTag(u.project)}</p>` : ""}`);
@@ -688,7 +688,7 @@
       <div class="field"><label>Trạng thái</label><select class="in" data-f="status"><option value="">Tất cả</option>${Object.entries(STATUS).filter(([k]) => units.some((u) => u.status === k)).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("")}</select></div>
       <div class="field"><label>${apt ? "DT thông thủy" : "DT đất"} (m²)</label><div class="range2"><input class="in" data-f="amin" placeholder="Từ" inputmode="numeric"><input class="in" data-f="amax" placeholder="Đến" inputmode="numeric"></div></div>
       <div class="field"><label>Sắp xếp</label><select class="in" data-f="sort"><option value="code-asc">Mã căn A → Z</option><option value="price-asc">Giá tăng dần</option><option value="price-desc">Giá giảm dần</option><option value="ppm-asc">Đơn giá thấp nhất</option><option value="land-asc">Diện tích nhỏ → lớn</option><option value="land-desc">Diện tích lớn → nhỏ</option>${apt ? "" : `<option value="build-desc">DT xây dựng lớn nhất</option>`}</select></div></div>
-      <div class="tbl-wrap"><table class="units"><thead><tr><th data-s="code">Mã căn</th><th data-s="price" class="r">Giá gồm VAT</th><th class="r" data-s="price">Giá trước VAT</th><th class="r" data-s="ppm">Đơn giá (tr/m²)</th><th>Loại hình</th><th>Bàn giao</th><th class="r" data-s="land">${apt ? "DT TT" : "DT đất"}</th>${apt ? "<th class='r'>Tầng</th>" : `<th class="r" data-s="build">DT XD</th>`}<th>Hướng</th><th>${esc(p.zoneLabel || "Phân khu")}</th><th>Trạng thái</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="tbl-wrap"><table class="units"><thead><tr><th data-s="code">Mã căn</th><th data-s="price" class="r">${p.slug === "green-paradise" ? "Giá gồm VAT + KPBT" : "Giá gồm VAT"}</th><th class="r" data-s="price">Giá trước VAT</th><th class="r" data-s="ppm">Đơn giá (tr/m²)</th><th>Loại hình</th><th>Bàn giao</th><th class="r" data-s="land">${apt ? "DT TT" : "DT đất"}</th>${apt ? "<th class='r'>Tầng</th>" : `<th class="r" data-s="build">DT XD</th>`}<th>Hướng</th><th>${esc(p.zoneLabel || "Phân khu")}</th><th>Trạng thái</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class="tbl-foot"><span id="tbl-count"></span><span class="muted">Bấm vào dòng để xem chi tiết · 📍 để xem vị trí trên mặt bằng</span></div>`;
     const tb = $("tbody", el);
     const render = () => {
