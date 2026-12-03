@@ -74,7 +74,7 @@
     return controls() +
       '<div class="qx-head"><div><div class="eyebrow">Phiếu tính giá · ' + esc(q.doc) + '</div><h2 style="margin:0">Căn ' + esc(u.code) + '</h2><div class="muted">' + esc(u.zone) + " · Dãy " + esc(u.block) + " · " + esc(u.type) + " · Đất " + u.land + " m²" + (u.build ? " · Sàn " + u.build + " m²" : "") + " · " + esc((u.tcbg && u.tcbg !== "—") ? u.tcbg : POLNAME[u.pol]) + (u.vip ? " · ★ Quỹ VIP" : "") + "</div></div>" +
       '<div style="text-align:right"><div class="muted" style="font-size:12.5px">Giá niêm yết (gồm VAT + KPBT)</div><div class="price-from" style="font-size:24px">' + nfd(q.std.listed) + " đ</div></div></div>" +
-      '<div class="qx-actions"><button class="btn btn-green" data-qx-act="xlsx">⬇ Tải PTG Excel</button><button class="btn btn-gold" data-qx-act="pdf">📄 Tải PTG PDF</button><button class="btn btn-gold" data-qx-act="img">🖼 Ảnh bảng giá</button><button class="btn" data-qx-act="png">🖼 Ảnh PTG</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a><span class="qx-status muted"></span></div>' +
+      '<div class="qx-actions"><button class="btn btn-green" data-qx-act="xlsx">⬇ Tải PTG Excel</button><button class="btn btn-gold" data-qx-act="pdf">📄 Tải PTG PDF</button><button class="btn btn-gold" data-qx-act="img">🖼 Ảnh bảng giá</button><button class="btn" data-qx-act="png">🖼 Ảnh PTG</button><button class="btn btn-gold" data-qx-act="phieu">📄 Phiếu khách + Voucher 30% (PDF)</button><button class="btn" data-qx-act="phieupng">🖼 Ảnh phiếu khách</button><a class="btn btn-zalo" href="' + A.zaloUrl + '" target="_blank" rel="noopener">Gửi Zalo giữ căn</a><span class="qx-status muted"></span></div>' +
       '<div class="qx-cards">' + cards + "</div>" +
       '<h3 style="margin:22px 0 8px">Giá được tính như thế nào</h3>' + table +
       '<h3 style="margin:22px 0 8px">Lịch thanh toán chi tiết</h3><div class="qx-schs">' + sch + xdh + "</div>" +
@@ -97,7 +97,7 @@
         else if (k === "guarantee") ST.guarantee = el.checked; else ST[k] = el.value;
         box.innerHTML = render(cur); bind(); };
     });
-    box.querySelectorAll("[data-qx-act]").forEach(function (b) { b.onclick = function () { var st = $(".qx-status", box); st.textContent = "Đang tạo file…"; (b.dataset.qxAct === "img" ? exportPng(cur) : window.GPPTG[b.dataset.qxAct](cur)).then(function (m) { st.textContent = m || ""; }).catch(function (e) { st.textContent = "Lỗi: " + (e && e.message || e); }); }; });
+    box.querySelectorAll("[data-qx-act]").forEach(function (b) { b.onclick = function () { var st = $(".qx-status", box); st.textContent = "Đang tạo file…"; (b.dataset.qxAct === "img" ? exportPng(cur) : b.dataset.qxAct === "phieu" ? window.GPPhieu.pdf(cur) : b.dataset.qxAct === "phieupng" ? window.GPPhieu.png(cur) : window.GPPTG[b.dataset.qxAct](cur)).then(function (m) { st.textContent = m || ""; }).catch(function (e) { st.textContent = "Lỗi: " + (e && e.message || e); }); }; });
   }
   function inline(u) {
     var q = getQ(u);

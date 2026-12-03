@@ -112,7 +112,7 @@
   function applyVoucher(res, P, T, opt) {
     var V = CSBH.voucher, from = parseDate(V.from), to = parseDate(V.to);
     res.vcap = R(P * V.rate); res.voucher = 0;
-    var on = !!V.enabled && opt.voucher !== false && T >= from && T <= to, left = res.vcap;
+    var on = (opt.voucher === true || (!!V.enabled && opt.voucher !== false)) && T >= from && T <= to, left = res.vcap;  // phiếu khách bật voucher riêng
     res.schedule.forEach(function (s, i) {
       s.vu = 0;
       if (!on || i === 0 || s.kind !== "kh" || !(s.date instanceof Date) || s.date > to || left <= 0) return;
