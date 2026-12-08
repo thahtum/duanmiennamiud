@@ -875,6 +875,7 @@
     const cats = { "can-ho": "Căn hộ", "nha-pho": "Nhà phố", "biet-thu": "Biệt thự" };
     if (h === "trang-chu") home();
     else if (h === "lien-he") { home(); setTimeout(() => $("#lien-he").scrollIntoView(), 30); }
+    else if (h === "dang-ky") { const gp = projBySlug["green-paradise"]; projectPage(gp); const src = new URLSearchParams(location.search).get("utm_campaign"); setTimeout(() => openLead(gp.name, "Quét QR tờ rơi" + (src ? " " + src : "")), 300); }
     else if (h === "tin-dang") listings();
     else if (cats[h]) { Object.assign(LS, { cat: cats[h], project: "", kw: "", page: 1 }); listings(); }
     else if (h === "tin-tuc") news();
@@ -882,7 +883,7 @@
     else if (h === "chinh-sach-bao-mat") policyPage();
     else if (projBySlug[h]) projectPage(projBySlug[h]);
     else home();
-    if (h !== "lien-he" && !(projBySlug[h] && pendingQuote)) window.scrollTo(0, 0);
+    if (h !== "lien-he" && h !== "dang-ky" && !(projBySlug[h] && pendingQuote)) window.scrollTo(0, 0);
     $$("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === h));
     const p = projBySlug[h]; document.title = p ? `${p.name} – Bảng giá & giỏ hàng ${B.updated} | ${B.name}` : `${B.name} – Bảng giá & giỏ hàng`;
   }
