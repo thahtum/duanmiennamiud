@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng ký nhận bảng giá – Vinhomes Green Paradise Cần Giờ</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0f3b2e;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2421;display:flex;align-items:center;justify-content:center;padding:18px}
+.box{background:#fff;border-radius:20px;max-width:440px;width:100%;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.hd{background:#0f3b2e;color:#fff;padding:22px 24px 18px;border-bottom:4px solid #c9952f;display:flex;gap:12px;align-items:center}
+.hd img{width:44px;height:44px;flex:none}
+.ey{font-size:11px;letter-spacing:.16em;color:#e2c474;font-weight:700}
+h1{margin:4px 0 0;font-size:21px;line-height:1.25}
+.bd{padding:20px 24px 22px}
+.lead{margin:0 0 16px;font-size:14.5px;color:#4b4f48;line-height:1.5}
+label{display:block;font-size:12.5px;font-weight:700;color:#8a6a2c;letter-spacing:.04em;margin:0 0 12px}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #e2d6b8;border-radius:12px;background:#fbf8f1;font:inherit;font-size:16px;color:#1d2421}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #d9b768;border-color:#c9952f}
+button{width:100%;border:0;border-radius:12px;padding:15px;font-size:16.5px;font-weight:800;color:#2b2112;background:#d6a744;cursor:pointer;margin-top:4px}
+button:disabled{opacity:.7}
+.msg{min-height:20px;color:#b3261e;font-size:13.5px;margin:0 0 8px}
+.ok{text-align:center;padding:26px 24px 30px}
+.ok .ic{width:58px;height:58px;border-radius:50%;background:#e3f2e8;color:#1f7a45;font-size:30px;display:grid;place-items:center;margin:0 auto 12px}
+.ok h2{margin:0 0 8px;font-size:20px;color:#0f3b2e}
+.ok p{margin:0;color:#4b4f48;font-size:14.5px;line-height:1.5}
+.ft{font-size:11.5px;color:#7a786e;text-align:center;margin:12px 0 0;line-height:1.5}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="hd">
+    <img src="img/logo.svg" alt="">
+    <div><div class="ey">VINHOMES GREEN PARADISE · CẦN GIỜ</div><h1>Đăng ký nhận bảng giá &amp; giỏ hàng</h1></div>
+  </div>
+  <div class="bd" id="bd">
+    <p class="lead">Để lại thông tin, chuyên viên sẽ gửi phiếu tính giá chi tiết từng căn, lịch thanh toán và chính sách vay mới nhất.</p>
+    <form id="f" novalidate>
+      <label>Họ và tên<input name="name" autocomplete="name" required></label>
+      <label>Số điện thoại / Zalo<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+      <label>Loại căn quan tâm
+        <select name="type"><option value="">Chưa chọn</option><option>Nhà liền kề</option><option>Biệt thự song lập</option><option>Biệt thự đơn lập</option><option>Shophouse</option></select>
+      </label>
+      <label>Ghi chú<textarea name="note" id="note" placeholder="Căn quan tâm, ngân sách, thời gian xem nhà mẫu…"></textarea></label>
+      <div class="msg" id="msg" role="alert"></div>
+      <button type="submit" id="go">Gửi đăng ký</button>
+    </form>
+    <p class="ft">Thông tin chỉ dùng để gửi bảng giá và tư vấn dự án.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var HOOK = "https://script.google.com/macros/s/AKfycbxzg9J2t0yMdHrAfYZkqNDzP15WWnxU0ZORUenQTPbqFhaBbyRjeElvPT0wJ0vJ00lQ6w/exec";
+  var ref = new URLSearchParams(location.search).get("ref") || "";
+  var src = "Quét QR tờ rơi" + (ref ? " " + ref : "");
+  if (ref) document.getElementById("note").value = "Quan tâm căn " + ref;
+  var f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  f.onsubmit = function (e) {
+    e.preventDefault(); if (go.disabled) return;
+    var d = Object.fromEntries(new FormData(f).entries()), phone = (d.phone || "").replace(/[^\d+]/g, "");
+    if ((d.name || "").trim().length < 2) { msg.textContent = "Vui lòng nhập họ và tên."; return; }
+    if (!/^(\+?84|0)\d{9,10}$/.test(phone)) { msg.textContent = "Số điện thoại chưa đúng (VD: 0912345678)."; return; }
+    msg.textContent = ""; go.disabled = true; go.textContent = "Đang gửi…";
+    var body = JSON.stringify({ name: d.name.trim(), phone: phone, project: "Vinhomes Green Paradise", type: d.type, note: [src, d.note].filter(Boolean).join(" · "), page: location.href, time: new Date().toISOString() });
+    fetch(HOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: body })
+      .catch(function () {})
+      .then(function () {
+        document.getElementById("bd").innerHTML = '<div class="ok"><div class="ic">✓</div><h2>Đã nhận thông tin của anh/chị</h2><p>Chuyên viên sẽ liên hệ và gửi bảng giá, phiếu tính giá chi tiết trong thời gian sớm nhất.</p></div>';
+      });
+  };
+})();
+</script>
+</body>
+</html>
