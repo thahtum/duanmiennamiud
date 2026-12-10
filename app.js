@@ -70,6 +70,7 @@
     if (!total) return r;
     let pre, vat, kp;
     if (d.pre != null && d.vat != null) { pre = d.pre; vat = d.vat; kp = d.kpbt || 0; } else { vat = total * 0.0876; kp = total * 0.00493; pre = total - vat - kp; r.estSplit = true; }
+    if (d.vip && d.pre != null && d.vat == null) { pre = d.pre; r.estSplit = true; }  // quỹ VIP: sheet có giá chưa VAT chính xác
     r.price = tr2(total / 1e9); r.preB = pre / 1e9; r.vatAmt = Math.round(vat); r.kpbt = r.kpbtAmt = Math.round(kp);
     const dat = d.dat || [];
     r.pol = d.vip ? "VIP" : d.gx && dat[0] ? "GX" : "XL";
