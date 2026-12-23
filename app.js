@@ -84,7 +84,7 @@
     const lot = (r, plan, zone, extra) => {
       const d = SH[r[0]]; if (d) used.add(r[0]);
       const pr = d ? sheetRec(d) : { status: "na" };
-      return Object.assign({ code: r[0], project: "green-paradise", plan, zone, block: r[2], type: r[3], land: d && d.land ? d.land : r[4], px: r[5], py: r[6], ang: r[7], poly: r[8] && r[8].length ? r[8] : null,
+      return Object.assign({ code: r[0], project: "green-paradise", plan, zone, block: r[2], type: (d && d.type) || r[3], land: d && d.land ? d.land : r[4], px: r[5], py: r[6], ang: r[7], poly: r[8] && r[8].length ? r[8] : null,
         floors: null, dir: "—", legal: "Hợp đồng mua bán", handover: pr.tcbg || "—", price: pr.price != null ? pr.price : null, rent: false, onMap: true, tmbPos: TP[r[0]] }, extra || {}, pr, { build: pr.build || null });
     };
     REAL["green-paradise"] = window.GP_UNITS.map((r) => lot(r, "vt", "Vịnh Tiên", { street: r[1] }))
