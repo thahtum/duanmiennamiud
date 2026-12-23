@@ -70,17 +70,29 @@ if ws:
                    "status": st, "src": "CG"})
 ws = sheet("CẦN GIỜ GHC")
 if ws:
-    for r in ws.iter_rows(min_row=4):
+    # đọc theo tiêu đề (dòng tiêu đề đầu tiên có "mã căn"), chịu được việc sheet thêm/bớt cột
+    hr, H = 1, []
+    for i, row in enumerate(ws.iter_rows(min_row=1, max_row=6, values_only=True), 1):
+        hh = [str(x or "").strip().lower() for x in row]
+        if any(h.startswith("mã căn") for h in hh): hr, H = i, hh; break
+    def gcol(pred, default):
+        for i, h in enumerate(H):
+            if pred(h): return i
+        return default
+    gC = gcol(lambda h: h.startswith("mã căn"), 4); gT = gcol(lambda h: h.startswith("loại"), gC + 1)
+    gF = gcol(lambda h: h.startswith("tcbg"), gC + 2); gL = gcol(lambda h: h.startswith("dt đất"), gC + 3); gB = gcol(lambda h: h.startswith("dtxd"), gC + 4)
+    gP = gcol(lambda h: h.startswith("giá chưa"), 10); gS = gcol(lambda h: h.startswith("tình trạng"), gP + 12)
+    for r in ws.iter_rows(min_row=hr + 1):
         v = [c.value for c in r] + [None] * 30
-        if not v[4]: continue
-        st = STAT.get(fill(r[4]), "con"); t = (str(v[22] or "") + " " + str(v[23] or "")).lower()
-        if "đã bán" in t: st = "ban"
+        if not v[gC] or not num(v[gP + 3]): continue
+        st = STAT.get(fill(r[gC]), "con"); t = (str(v[gS] or "") + " " + str(v[gS + 1] or "")).lower()
+        if "bán" in t: st = "ban"
         elif "lock deal" in t: st = "lockdeal"
         elif "lock" in t: st = "lock"
-        tc = str(v[6] or "").strip()
-        add(v[4], {"zone": str(v[1] or "").strip(), "type": TYPE.get(str(v[5]).strip(), v[5]), "tcbg": tc or None, "gx": tc.lower().startswith("giãn"),
-                   "land": num(v[7]), "build": num(v[8]), "pre": num(v[10]), "vat": num(v[11]), "kpbt": num(v[12]), "total": num(v[13]),
-                   "xd": [num(x) for x in v[14:18]], "dat": [num(x) for x in v[18:22]], "status": st, "src": "GHC"})
+        tc = str(v[gF] or "").strip()
+        add(v[gC], {"zone": str(v[1] or "").strip(), "type": TYPE.get(str(v[gT]).strip(), v[gT]), "tcbg": tc or None, "gx": tc.lower().startswith("giãn"),
+                   "land": num(v[gL]), "build": num(v[gB]), "pre": num(v[gP]), "vat": num(v[gP + 1]), "kpbt": num(v[gP + 2]), "total": num(v[gP + 3]),
+                   "xd": [num(x) for x in v[gP + 4:gP + 8]], "dat": [num(x) for x in v[gP + 8:gP + 12]], "status": st, "src": "GHC"})
 ws = sheet("CẦN GIỜ QUỸ VIP")
 if ws:
     H = [str(c.value or "").strip().lower() for c in next(ws.iter_rows(min_row=1, max_row=1))]
